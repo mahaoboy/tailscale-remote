@@ -45,7 +45,7 @@ public class MainActivity extends android.app.Activity {
             chkDanger = (android.widget.CheckBox) findViewById(R.id.chkDanger);
             txtLog = (TextView) findViewById(R.id.txtLog);
 
-            editServerUrl.setText(prefs.getString("server_url", "wss://100.68.64.94:8765/phone"));
+            editServerUrl.setText(prefs.getString("server_url", ""));
 
             btnConnect.setOnClickListener(v -> connect());
             btnDisconnect.setOnClickListener(v -> disconnect());

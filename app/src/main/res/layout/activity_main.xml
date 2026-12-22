@@ -20,9 +20,8 @@
         android:id="@+id/editServerUrl"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="wss://100.68.64.94:8765/phone"
+        android:hint="wss://<tailscale-ip>:8765/phone"
         android:inputType="textUri"
-        android:text="wss://100.68.64.94:8765/phone"
         android:layout_marginBottom="8dp" />
 
     <Button

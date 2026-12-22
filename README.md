@@ -1,11 +1,16 @@
 # Tailscale Remote Control
 
+[![CI](https://github.com/mahaoboy/tailscale-remote/actions/workflows/ci.yml/badge.svg)](https://github.com/mahaoboy/tailscale-remote/actions/workflows/ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/mahaoboy/tailscale-remote)](https://github.com/mahaoboy/tailscale-remote/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 通过 WebSocket + Tailscale 实现远程控制 Android 手机的系统。手机主动出站连接电脑的 WebSocket 服务端（WSS），电脑通过这条连接推送指令，手机执行后回传结果。适合让大模型 / Agent 在安全边界内远程操作手机。
 
 ## 下载与文档
 
 - **APK 下载**：[最新 Release](https://github.com/mahaoboy/tailscale-remote/releases/latest)（`app-debug.apk`）
 - **使用说明书**：[docs/USAGE.md](docs/USAGE.md) —— 从零部署、安装、命令、自愈、排障、安全
+- **安全模型与权限边界**：[SECURITY.md](SECURITY.md) —— 威胁模型、默认安全开关与已知限制
 - **Agent 技能**：[skills/remote-phone-control/SKILL.md](skills/remote-phone-control/SKILL.md) —— 大模型远程控制手机的适用场景、操作流程与安全红线
 
 执行层有两套：
@@ -15,21 +20,27 @@
 
 ## 架构
 
-```
-电脑 (server.py + remotectl.py)
-  │
-  ├── WSS 服务器 (端口 8765) ── 中继指令
-  ├── HTTPS 服务器 (端口 8080) ── 提供 APK 下载
-  │
-  └── Tailscale 网络 (100.68.64.94)
-        │
-        ▼
-手机 (com.mahao.remotecontrol)
-  ├── WsRemoteService ── WebSocket 客户端，接收指令
-  ├── RemoteAccessibilityService ── 无障碍服务，执行 UI 操作
-  ├── Shell ── 统一执行层：Shizuku(shell uid) 优先，缺失时退回应用 uid
-  ├── ShizukuHelper ── Shizuku 绑定/授权状态
-  └── MainActivity ── 配置界面，显示连接状态、Shizuku 状态和日志
+```mermaid
+flowchart LR
+    subgraph PC["PC / Agent Host"]
+        CLI["remotectl.py / AI Agent"]
+        WSS["server.py (WSS :8765)"]
+        HTTPS["https_server.py (APK :8080)"]
+        CLI --> WSS
+    end
+
+    WSS <-->|"Outbound WSS over Tailscale Mesh (<tailscale-ip>)"| WS
+    HTTPS -.->|"APK Download"| APP
+
+    subgraph APP["Android Device (com.mahao.remotecontrol)"]
+        WS["WsRemoteService (connectedDevice FGS)"]
+        A11Y["RemoteAccessibilityService (UI Ops)"]
+        SHELL["Shell (Shizuku uid 2000 / App uid fallback)"]
+        REC["ShizukuRecovery (Bounded Auto-Heal)"]
+        WS --> A11Y
+        WS --> SHELL
+        WS --> REC
+    end
 ```
 
 ## 功能

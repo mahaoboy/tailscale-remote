@@ -580,7 +580,20 @@ public class WsRemoteService extends Service {
                     break;
                 case "update": {
                     String apkUrl = obj.has("url") ? obj.get("url").getAsString() : "";
-                    if (apkUrl.isEmpty()) apkUrl = "https://100.68.64.94:8080/build/app-debug.apk";
+                    if (apkUrl.isEmpty()) {
+                        String saved = getSharedPreferences("remote", MODE_PRIVATE).getString("server_url", "");
+                        try {
+                            String host = java.net.URI.create(saved).getHost();
+                            if (host != null && !host.isEmpty()) {
+                                apkUrl = "https://" + host + ":8080/build/app-debug.apk";
+                            }
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    if (apkUrl.isEmpty()) {
+                        sendResult(id, false, "missing update url and no configured server_url", null);
+                        break;
+                    }
                     executeUpdate(apkUrl, id);
                     break;
                 }
